@@ -2,7 +2,7 @@ import os
 import math
 import numpy as np
 from flask import Flask, render_template, request
-from moviepy.editor import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip
+from moviepy import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip
 from PIL import Image, ImageDraw, ImageFont
 from googletrans import Translator
 from gtts import gTTS
