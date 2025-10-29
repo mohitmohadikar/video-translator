@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Video Translator</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f8f9fa; padding: 30px; }
+        form { background: #fff; padding: 20px; border-radius: 10px; display: inline-block; }
+        video { width: 80%; margin-top: 20px; border-radius: 10px; }
+        button { padding: 10px 20px; border: none; background-color: #007bff; color: white; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🎬 Video Captioning, Translation & Dubbing</h1>
+
+    <form method="POST" action="{{ url_for('index') }}" enctype="multipart/form-data">
+        <label>Select Video:</label><br>
+        <input type="file" name="video" required><br><br>
+
+        <label>Target Language Code (e.g. 'hi' for Hindi, 'es' for Spanish, 'fr' for French):</label><br>
+        <input type="text" name="language" placeholder="Enter language code" required><br><br>
+
+        <button type="submit">Generate Translated Video</button>
+    </form>
+
+    {% if output_video %}
+        <h2>✅ Translated Video Ready!</h2>
+        <video controls>
+            <source src="{{ url_for('output_file', filename=output_video) }}" type="video/mp4">
+        </video>
+        <p><a href="{{ url_for('output_file', filename=output_video) }}" download>Download Video</a></p>
+    {% endif %}
+</body>
+</html>

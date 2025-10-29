@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+env/
+venv/
+
+# IDE and OS files
+.DS_Store
+.idea/
+.vscode/
+
+# Media & temporary files
+uploads/
+static/output/
+*.mp4
+*.wav
+
+# Environment variables
+.env
