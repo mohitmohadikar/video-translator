@@ -250,10 +250,12 @@ def build_subtitle_clip(video_width, start, end, text):
     return subtitle_clip
 
 
-def create_subtitled_video(input_video, subs, output_path, dubbed_audio_path=None, temp_audiofile=None):
-    """Overlay subtitles and optionally dubbed audio."""
+def create_subtitled_video(input_video, subs, output_path, dubbed_audio_path=None, temp_audiofile=None, enable_ducking=True):
+    """Overlay subtitles and optionally dubbed audio with background audio ducking."""
     video = None
     dubbed_audio = None
+    ducked_audio = None
+    combined_audio = None
     subtitle_clips = []
     final = None
 
@@ -285,7 +287,17 @@ def create_subtitled_video(input_video, subs, output_path, dubbed_audio_path=Non
             try:
                 dubbed_audio = AudioFileClip(dubbed_audio_path)
                 dubbed_audio = call_clip_method(dubbed_audio, "with_duration", "set_duration", video.duration)
-                final = call_clip_method(final, "with_audio", "set_audio", dubbed_audio)
+
+                if enable_ducking and video.audio is not None:
+                    try:
+                        ducked_audio = call_clip_method(video.audio, "with_volume_scaled", "volumex", "multiply_volume", 0.15)
+                        combined_audio = CompositeAudioClip([ducked_audio, dubbed_audio])
+                        final = call_clip_method(final, "with_audio", "set_audio", combined_audio)
+                    except Exception as dex:
+                        print(f"⚠️ Ducking mix failed, falling back to direct dubbed audio: {dex}")
+                        final = call_clip_method(final, "with_audio", "set_audio", dubbed_audio)
+                else:
+                    final = call_clip_method(final, "with_audio", "set_audio", dubbed_audio)
             except Exception as e:
                 print(f"⚠️ Dubbed audio load error: {e}")
 
@@ -309,6 +321,16 @@ def create_subtitled_video(input_video, subs, output_path, dubbed_audio_path=Non
         for clip in subtitle_clips:
             try:
                 clip.close()
+            except Exception:
+                pass
+        if combined_audio is not None:
+            try:
+                combined_audio.close()
+            except Exception:
+                pass
+        if ducked_audio is not None:
+            try:
+                ducked_audio.close()
             except Exception:
                 pass
         if dubbed_audio is not None:
@@ -343,11 +365,13 @@ def index():
     output_vtt = None
     selected_language = DEFAULT_LANGUAGE
     sync_timing = True
+    enable_ducking = True
 
     if request.method == "POST":
         video = request.files.get("video")
         lang = request.form.get("language", DEFAULT_LANGUAGE).strip().lower()
         sync_timing = request.form.get("sync_timing") == "on" or request.form.get("sync_timing") == "true"
+        enable_ducking = request.form.get("enable_ducking") == "on" or request.form.get("enable_ducking") == "true"
         selected_language = lang or DEFAULT_LANGUAGE
 
         if not video or not video.filename:
@@ -395,6 +419,7 @@ def index():
                     output_path,
                     dubbed_audio_path=dubbed_audio_path,
                     temp_audiofile=temp_audiofile,
+                    enable_ducking=enable_ducking,
                 )
 
                 if rendered is None:
@@ -414,6 +439,7 @@ def index():
         languages=SUPPORTED_LANGUAGES,
         selected_language=selected_language,
         sync_timing=sync_timing,
+        enable_ducking=enable_ducking,
     )
 
 

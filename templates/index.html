@@ -236,6 +236,19 @@
                             </label>
                         </div>
 
+                        <div class="field" style="display: flex; align-items: center; gap: 10px;">
+                            <input
+                                id="enable_ducking"
+                                type="checkbox"
+                                name="enable_ducking"
+                                style="width: auto; margin: 0; cursor: pointer;"
+                                {% if enable_ducking %}checked{% endif %}
+                            >
+                            <label for="enable_ducking" style="margin: 0; font-weight: normal; font-size: 0.95rem; cursor: pointer;">
+                                🔊 Keep original background sound at reduced volume (Audio Ducking)
+                            </label>
+                        </div>
+
                         <button type="submit">Generate translated video</button>
                     </form>
                 </div>
