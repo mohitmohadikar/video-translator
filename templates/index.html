@@ -223,6 +223,19 @@
                             </select>
                         </div>
 
+                        <div class="field" style="display: flex; align-items: center; gap: 10px;">
+                            <input
+                                id="sync_timing"
+                                type="checkbox"
+                                name="sync_timing"
+                                style="width: auto; margin: 0; cursor: pointer;"
+                                {% if sync_timing %}checked{% endif %}
+                            >
+                            <label for="sync_timing" style="margin: 0; font-weight: normal; font-size: 0.95rem; cursor: pointer;">
+                                ⏱️ Time-align speech with original speaker timestamps
+                            </label>
+                        </div>
+
                         <button type="submit">Generate translated video</button>
                     </form>
                 </div>

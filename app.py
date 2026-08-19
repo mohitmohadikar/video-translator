@@ -13,9 +13,9 @@ from werkzeug.utils import secure_filename
 import whisper
 
 try:
-    from moviepy import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip
+    from moviepy import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip, CompositeAudioClip
 except ImportError:
-    from moviepy.editor import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip
+    from moviepy.editor import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip, CompositeAudioClip
 
 
 app = Flask(__name__)
@@ -149,6 +149,55 @@ def generate_vtt(subs, out_path):
     except Exception as e:
         print(f"⚠️ VTT generation failed: {e}")
         return None
+
+
+def generate_time_aligned_audio(subs, lang, out_path, video_duration=None):
+    """Generate speech clips placed at exact segment timestamps for synchronized dubbing."""
+    segment_clips = []
+    temp_files = []
+    try:
+        for idx, (start, end, text) in enumerate(subs):
+            clean_text = text.strip()
+            if not clean_text or start is None:
+                continue
+
+            seg_file = f"{out_path}_seg_{idx}.mp3"
+            try:
+                tts = gTTS(text=clean_text, lang=lang)
+                tts.save(seg_file)
+                temp_files.append(seg_file)
+
+                audio_clip = AudioFileClip(seg_file)
+                audio_clip = call_clip_method(audio_clip, "with_start", "set_start", float(start))
+                segment_clips.append(audio_clip)
+            except Exception as ex:
+                print(f"⚠️ Segment TTS failed for '{clean_text[:20]}...': {ex}")
+
+        if not segment_clips:
+            return generate_voice(subs, lang, out_path)
+
+        composite = CompositeAudioClip(segment_clips)
+        if video_duration:
+            composite = call_clip_method(composite, "with_duration", "set_duration", float(video_duration))
+
+        composite.write_audiofile(out_path, verbose=False, logger=None)
+        composite.close()
+        return out_path
+    except Exception as e:
+        print(f"⚠️ Time-aligned voice synthesis fallback to single track: {e}")
+        return generate_voice(subs, lang, out_path)
+    finally:
+        for clip in segment_clips:
+            try:
+                clip.close()
+            except Exception:
+                pass
+        for temp_file in temp_files:
+            try:
+                if os.path.exists(temp_file):
+                    os.remove(temp_file)
+            except Exception:
+                pass
 
 
 def generate_voice(subs, lang, out_path):
@@ -293,10 +342,12 @@ def index():
     output_srt = None
     output_vtt = None
     selected_language = DEFAULT_LANGUAGE
+    sync_timing = True
 
     if request.method == "POST":
         video = request.files.get("video")
         lang = request.form.get("language", DEFAULT_LANGUAGE).strip().lower()
+        sync_timing = request.form.get("sync_timing") == "on" or request.form.get("sync_timing") == "true"
         selected_language = lang or DEFAULT_LANGUAGE
 
         if not video or not video.filename:
@@ -329,7 +380,10 @@ def index():
                     output_vtt = vtt_filename
 
                 dubbed_audio_path = os.path.join(app.config["OUTPUT_FOLDER"], f"dubbed_{job_id}_{lang}.mp3")
-                generate_voice(translated_subs, lang, dubbed_audio_path)
+                if sync_timing:
+                    generate_time_aligned_audio(translated_subs, lang, dubbed_audio_path)
+                else:
+                    generate_voice(translated_subs, lang, dubbed_audio_path)
 
                 output_video = f"output_{job_id}_{lang}.mp4"
                 output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_video)
@@ -359,6 +413,7 @@ def index():
         error=error,
         languages=SUPPORTED_LANGUAGES,
         selected_language=selected_language,
+        sync_timing=sync_timing,
     )
 
 
