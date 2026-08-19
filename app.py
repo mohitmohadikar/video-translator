@@ -106,6 +106,51 @@ def translate_subtitles(subs, lang):
     return translated
 
 
+def format_timestamp_srt(seconds):
+    millis = int((seconds % 1) * 1000)
+    seconds = int(seconds)
+    mins, secs = divmod(seconds, 60)
+    hrs, mins = divmod(mins, 60)
+    return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
+
+
+def format_timestamp_vtt(seconds):
+    millis = int((seconds % 1) * 1000)
+    seconds = int(seconds)
+    mins, secs = divmod(seconds, 60)
+    hrs, mins = divmod(mins, 60)
+    return f"{hrs:02d}:{mins:02d}:{secs:02d}.{millis:03d}"
+
+
+def generate_srt(subs, out_path):
+    """Write subtitles to an .srt file."""
+    try:
+        with open(out_path, "w", encoding="utf-8") as f:
+            for idx, (start, end, text) in enumerate(subs, 1):
+                start_ts = format_timestamp_srt(max(0.0, float(start)))
+                end_ts = format_timestamp_srt(max(float(start) + 0.1, float(end)))
+                f.write(f"{idx}\n{start_ts} --> {end_ts}\n{text.strip()}\n\n")
+        return out_path
+    except Exception as e:
+        print(f"⚠️ SRT generation failed: {e}")
+        return None
+
+
+def generate_vtt(subs, out_path):
+    """Write subtitles to a WebVTT .vtt file."""
+    try:
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write("WEBVTT\n\n")
+            for idx, (start, end, text) in enumerate(subs, 1):
+                start_ts = format_timestamp_vtt(max(0.0, float(start)))
+                end_ts = format_timestamp_vtt(max(float(start) + 0.1, float(end)))
+                f.write(f"{idx}\n{start_ts} --> {end_ts}\n{text.strip()}\n\n")
+        return out_path
+    except Exception as e:
+        print(f"⚠️ VTT generation failed: {e}")
+        return None
+
+
 def generate_voice(subs, lang, out_path):
     """Generate dubbed audio using gTTS."""
     text = " ".join([t for _, _, t in subs]).strip()
@@ -245,6 +290,8 @@ def index():
 
     error = None
     output_video = None
+    output_srt = None
+    output_vtt = None
     selected_language = DEFAULT_LANGUAGE
 
     if request.method == "POST":
@@ -270,6 +317,16 @@ def index():
                 translated_subs = translate_subtitles(subs, lang)
                 if not translated_subs:
                     raise RuntimeError("No translated subtitles were produced for this clip.")
+
+                srt_filename = f"subtitles_{job_id}_{lang}.srt"
+                srt_path = os.path.join(app.config["OUTPUT_FOLDER"], srt_filename)
+                if generate_srt(translated_subs, srt_path):
+                    output_srt = srt_filename
+
+                vtt_filename = f"subtitles_{job_id}_{lang}.vtt"
+                vtt_path = os.path.join(app.config["OUTPUT_FOLDER"], vtt_filename)
+                if generate_vtt(translated_subs, vtt_path):
+                    output_vtt = vtt_filename
 
                 dubbed_audio_path = os.path.join(app.config["OUTPUT_FOLDER"], f"dubbed_{job_id}_{lang}.mp3")
                 generate_voice(translated_subs, lang, dubbed_audio_path)
@@ -297,6 +354,8 @@ def index():
     return render_template(
         "index.html",
         output_video=output_video,
+        output_srt=output_srt,
+        output_vtt=output_vtt,
         error=error,
         languages=SUPPORTED_LANGUAGES,
         selected_language=selected_language,

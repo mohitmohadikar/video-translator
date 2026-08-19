@@ -235,11 +235,21 @@
                         <video controls>
                             <source src="{{ url_for('output_file', filename=output_video) }}" type="video/mp4">
                         </video>
-                        <p>
-                            <a href="{{ url_for('output_file', filename=output_video) }}" download>
-                                Download the generated video
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                            <a href="{{ url_for('output_file', filename=output_video) }}" download style="font-weight: 700;">
+                                📥 Download the generated video (MP4)
                             </a>
-                        </p>
+                            {% if output_srt %}
+                                <a href="{{ url_for('output_file', filename=output_srt) }}" download style="font-size: 0.95rem; color: #67e8f9;">
+                                    📝 Download Subtitles (.SRT)
+                                </a>
+                            {% endif %}
+                            {% if output_vtt %}
+                                <a href="{{ url_for('output_file', filename=output_vtt) }}" download style="font-size: 0.95rem; color: #a7f3d0;">
+                                    🌐 Download Web Subtitles (.VTT)
+                                </a>
+                            {% endif %}
+                        </div>
                     {% else %}
                         <p class="hint" style="margin: 0;">
                             Your translated video will appear here after processing finishes.
