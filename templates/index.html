@@ -170,6 +170,73 @@
             text-decoration: none;
         }
 
+        .progress-box {
+            display: none;
+            margin-top: 18px;
+            padding: 16px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .progress-bar-wrap {
+            width: 100%;
+            height: 10px;
+            background: rgba(148, 163, 184, 0.16);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 12px 0 14px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 5%;
+            background: linear-gradient(90deg, #f59e0b, #fb7185, #38bdf8);
+            background-size: 200% 100%;
+            border-radius: 999px;
+            transition: width 0.6s ease;
+            animation: shimmer 2s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+
+        .step-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 8px;
+            font-size: 0.88rem;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            transition: color 0.3s ease;
+        }
+
+        .step-item.active {
+            color: #fde68a;
+            font-weight: 600;
+        }
+
+        .step-item.completed {
+            color: #86efac;
+        }
+
+        .step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
         @media (max-width: 860px) {
             .grid { grid-template-columns: 1fr; }
             .shell { padding-top: 20px; }
@@ -249,8 +316,25 @@
                             </label>
                         </div>
 
-                        <button type="submit">Generate translated video</button>
+                        <button id="submitBtn" type="submit">Generate translated video</button>
                     </form>
+
+                    <div id="progressBox" class="progress-box">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600;">
+                            <span id="statusTitle">🚀 Processing video...</span>
+                            <span id="timerText" style="color: var(--muted);">0s</span>
+                        </div>
+                        <div class="progress-bar-wrap">
+                            <div id="progressBar" class="progress-bar-fill"></div>
+                        </div>
+                        <ul class="step-list">
+                            <li id="step1" class="step-item active"><span class="step-dot"></span> 📤 Uploading video file...</li>
+                            <li id="step2" class="step-item"><span class="step-dot"></span> 🎙️ Transcribing speech with Whisper AI...</li>
+                            <li id="step3" class="step-item"><span class="step-dot"></span> 🌐 Translating subtitles to target language...</li>
+                            <li id="step4" class="step-item"><span class="step-dot"></span> 🗣️ Dubbing synchronized AI speech track...</li>
+                            <li id="step5" class="step-item"><span class="step-dot"></span> 🎬 Compositing subtitles & rendering MP4...</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
@@ -285,5 +369,61 @@
             </div>
         </section>
     </main>
+
+    <script>
+        const form = document.querySelector('form');
+        const submitBtn = document.getElementById('submitBtn');
+        const progressBox = document.getElementById('progressBox');
+        const progressBar = document.getElementById('progressBar');
+        const timerText = document.getElementById('timerText');
+
+        if (form) {
+            form.addEventListener('submit', function() {
+                if (!form.checkValidity()) return;
+                
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.style.opacity = '0.6';
+                    submitBtn.style.cursor = 'not-allowed';
+                    submitBtn.innerText = 'Translating video in progress...';
+                }
+
+                if (progressBox) {
+                    progressBox.style.display = 'block';
+                }
+
+                let elapsed = 0;
+                setInterval(() => {
+                    elapsed += 1;
+                    if (timerText) timerText.innerText = elapsed + 's';
+                }, 1000);
+
+                const steps = [
+                    { id: 'step1', pct: 20, delay: 0 },
+                    { id: 'step2', pct: 45, delay: 2500 },
+                    { id: 'step3', pct: 65, delay: 6000 },
+                    { id: 'step4', pct: 82, delay: 9500 },
+                    { id: 'step5', pct: 95, delay: 13000 }
+                ];
+
+                steps.forEach((step, index) => {
+                    setTimeout(() => {
+                        if (progressBar) progressBar.style.width = step.pct + '%';
+                        const el = document.getElementById(step.id);
+                        if (el) {
+                            el.classList.add('active');
+                            if (index > 0) {
+                                const prev = document.getElementById(steps[index - 1].id);
+                                if (prev) {
+                                    prev.classList.remove('active');
+                                    prev.classList.add('completed');
+                                }
+                            }
+                        }
+                    }, step.delay);
+                });
+            });
+        }
+    </script>
 </body>
 </html>
