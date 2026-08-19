@@ -2,34 +2,275 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Video Translator</title>
     <style>
-        body { font-family: Arial, sans-serif; text-align: center; background: #f8f9fa; padding: 30px; }
-        form { background: #fff; padding: 20px; border-radius: 10px; display: inline-block; }
-        video { width: 80%; margin-top: 20px; border-radius: 10px; }
-        button { padding: 10px 20px; border: none; background-color: #007bff; color: white; border-radius: 5px; cursor: pointer; }
-        button:hover { background-color: #0056b3; }
+        :root {
+            --bg: #07111f;
+            --panel: rgba(15, 23, 42, 0.82);
+            --panel-border: rgba(148, 163, 184, 0.18);
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #f59e0b;
+            --accent-2: #fb7185;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(245, 158, 11, 0.24), transparent 30%),
+                radial-gradient(circle at top right, rgba(34, 197, 94, 0.18), transparent 32%),
+                linear-gradient(135deg, #020617 0%, #0f172a 42%, #111827 100%);
+        }
+
+        .shell {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 36px 18px 48px;
+        }
+
+        .hero {
+            display: grid;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .eyebrow {
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 0.78rem;
+            color: var(--accent);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 4vw, 4rem);
+            line-height: 1.05;
+        }
+
+        .lede {
+            margin: 0;
+            max-width: 60ch;
+            color: var(--muted);
+            font-size: 1.03rem;
+        }
+
+        .meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 0.88rem;
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(2, 6, 23, 0.35);
+            backdrop-filter: blur(18px);
+        }
+
+        .panel-inner { padding: 22px; }
+
+        form {
+            display: grid;
+            gap: 16px;
+        }
+
+        .field {
+            display: grid;
+            gap: 8px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+
+        input[type="file"], select {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px;
+            padding: 14px;
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--text);
+        }
+
+        .hint {
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+
+        button {
+            border: 0;
+            border-radius: 14px;
+            padding: 14px 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #0f172a;
+            cursor: pointer;
+            box-shadow: 0 12px 24px rgba(245, 158, 11, 0.25);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 32px rgba(245, 158, 11, 0.3);
+        }
+
+        .alert {
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: rgba(127, 29, 29, 0.26);
+            color: #fecaca;
+        }
+
+        .result {
+            display: grid;
+            gap: 14px;
+        }
+
+        .result video {
+            width: 100%;
+            display: block;
+            border-radius: 18px;
+            background: #000;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+
+        .result a {
+            color: #fde68a;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        @media (max-width: 860px) {
+            .grid { grid-template-columns: 1fr; }
+            .shell { padding-top: 20px; }
+        }
     </style>
 </head>
 <body>
-    <h1>🎬 Video Captioning, Translation & Dubbing</h1>
+    <main class="shell">
+        <section class="hero">
+            <div class="eyebrow">Video translation studio</div>
+            <h1>Caption, translate, and dub a video in one pass.</h1>
+            <p class="lede">
+                Upload a clip, choose a target language, and the app will transcribe the speech,
+                translate the captions, generate a dubbed track, and package the result for download.
+            </p>
+            <div class="meta">
+                <span class="chip">Whisper transcription</span>
+                <span class="chip">Auto subtitles</span>
+                <span class="chip">Translated voice track</span>
+            </div>
+        </section>
 
-    <form method="POST" action="{{ url_for('index') }}" enctype="multipart/form-data">
-        <label>Select Video:</label><br>
-        <input type="file" name="video" required><br><br>
+        <section class="grid">
+            <div class="panel">
+                <div class="panel-inner">
+                    {% if error %}
+                        <div class="alert">{{ error }}</div>
+                    {% endif %}
 
-        <label>Target Language Code (e.g. 'hi' for Hindi, 'es' for Spanish, 'fr' for French):</label><br>
-        <input type="text" name="language" placeholder="Enter language code" required><br><br>
+                    <form method="POST" action="{{ url_for('index') }}" enctype="multipart/form-data">
+                        <div class="field">
+                            <label for="video">Select video</label>
+                            <input
+                                id="video"
+                                type="file"
+                                name="video"
+                                accept="video/mp4,video/x-matroska,video/webm,video/quicktime,video/x-msvideo"
+                                required
+                            >
+                            <div class="hint">Supported formats: MP4, MOV, MKV, WEBM, AVI.</div>
+                        </div>
 
-        <button type="submit">Generate Translated Video</button>
-    </form>
+                        <div class="field">
+                            <label for="language">Target language</label>
+                            <select id="language" name="language" required>
+                                {% for label, code in languages.items() %}
+                                    <option value="{{ code }}" {% if code == selected_language %}selected{% endif %}>
+                                        {{ label }} ({{ code }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-    {% if output_video %}
-        <h2>✅ Translated Video Ready!</h2>
-        <video controls>
-            <source src="{{ url_for('output_file', filename=output_video) }}" type="video/mp4">
-        </video>
-        <p><a href="{{ url_for('output_file', filename=output_video) }}" download>Download Video</a></p>
-    {% endif %}
+                        <div class="field" style="display: flex; align-items: center; gap: 10px;">
+                            <input
+                                id="sync_timing"
+                                type="checkbox"
+                                name="sync_timing"
+                                style="width: auto; margin: 0; cursor: pointer;"
+                                {% if sync_timing %}checked{% endif %}
+                            >
+                            <label for="sync_timing" style="margin: 0; font-weight: normal; font-size: 0.95rem; cursor: pointer;">
+                                ⏱️ Time-align speech with original speaker timestamps
+                            </label>
+                        </div>
+
+                        <button type="submit">Generate translated video</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-inner result">
+                    <h2 style="margin: 0;">Output</h2>
+                    {% if output_video %}
+                        <video controls>
+                            <source src="{{ url_for('output_file', filename=output_video) }}" type="video/mp4">
+                        </video>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                            <a href="{{ url_for('output_file', filename=output_video) }}" download style="font-weight: 700;">
+                                📥 Download the generated video (MP4)
+                            </a>
+                            {% if output_srt %}
+                                <a href="{{ url_for('output_file', filename=output_srt) }}" download style="font-size: 0.95rem; color: #67e8f9;">
+                                    📝 Download Subtitles (.SRT)
+                                </a>
+                            {% endif %}
+                            {% if output_vtt %}
+                                <a href="{{ url_for('output_file', filename=output_vtt) }}" download style="font-size: 0.95rem; color: #a7f3d0;">
+                                    🌐 Download Web Subtitles (.VTT)
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <p class="hint" style="margin: 0;">
+                            Your translated video will appear here after processing finishes.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
